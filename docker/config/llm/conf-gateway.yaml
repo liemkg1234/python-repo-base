@@ -1,0 +1,54 @@
+model_list:
+  ### API Model
+  ## AWS Bedrock
+  # LLM
+  - model_name: bedrock-claude-haiku-4-5
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:ap-northeast-2:314892180460:inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0
+      api_key: "os.environ/AWS_BEARER_TOKEN_BEDROCK"
+
+  - model_name: bedrock-claude-sonnet-4-5
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:ap-northeast-2:314892180460:inference-profile/global.anthropic.claude-sonnet-4-5-20250929-v1:0
+      api_key: "os.environ/AWS_BEARER_TOKEN_BEDROCK"
+
+  # Embedding Model
+  - model_name: bedrock-cohere.embed-v4
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:ap-northeast-2:314892180460:inference-profile/global.cohere.embed-v4:0
+      api_key: "os.environ/AWS_BEARER_TOKEN_BEDROCK"
+
+  # Rerank Model
+  - model_name: bedrock-cohere.rerank-v3-5
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:ap-northeast-1::foundation-model/cohere.rerank-v3-5:0
+      api_key: "os.environ/AWS_BEARER_TOKEN_BEDROCK"
+      aws_access_key_id: "os.environ/AWS_ACCESS_KEY_ID"
+      aws_secret_access_key: "os.environ/AWS_SECRET_ACCESS_KEY"
+      aws_region_name: ap-northeast-1
+
+  ## Claude Anthropic
+  # LLM
+  - model_name: claude-haiku-4-5
+    litellm_params:
+      model: claude-haiku-4-5-20251001
+      api_key: "os.environ/ANTHROPIC_API_KEY"
+
+  - model_name: claude-sonnet-4-5
+    litellm_params:
+      model: claude-sonnet-4-5-20250929
+      api_key: "os.environ/ANTHROPIC_API_KEY"
+
+
+#### Settings
+general_settings:
+  master_key: "os.environ/AI_GATEWAY_API_KEY"
+
+litellm_settings:
+  num_retries: 2
+  retry_after: 1
+  callbacks: ["otel"]
+
+  # Fallbacks when error
+  fallbacks:
+    - claude-haiku-4-5: ["bedrock-claude-haiku-4-5", "claude-sonnet-4-5", "bedrock-claude-sonnet-4-5"]

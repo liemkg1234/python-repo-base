@@ -1,0 +1,81 @@
+version: "3.11"
+
+services:
+  # === Worker - Dr.PROMPT Index ===
+  worker_drprompt_index:
+    build: ../app/workers/drprompt_index
+    command: [
+      "uv", "run", "celery",
+      "-A", "main",
+      "worker",
+      "-Q", "${WORKER_DRPROMPT_INDEX}",
+      "--loglevel=${LOG_LEVEL}",
+      "--autoscale=${NUM_WORKER},1"  # 1 task using 2 threads
+    ]
+    volumes:
+      # Shared files
+      - shared-files:/app/static/public/files
+      # Log folder
+      - log-folder:/app/logs
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - project-net
+
+  # === Redis ===
+  redis:
+    image: redis
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    expose:
+      - 6379
+    volumes:
+      - ./volumes/${ENV}/redis:/data
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - project-net
+
+  # === RabbitMQ ===
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    expose:
+      - 5672
+      - 15672
+    environment:
+      - RABBITMQ_NODENAME=${RABBITMQ_NODENAME}
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+    volumes:
+      - ./volumes/${ENV}/rabbitmq/data:/var/lib/rabbitmq/
+      - ./volumes/${ENV}/rabbitmq/logs:/var/log/rabbitmq/
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - project-net
+
+# === Network ===
+networks:
+  project-net:
+    name: ${DOCKER_NETWORK_NAME}
+    driver: bridge
+
+# === Volumes ===
+volumes:
+  shared-files:
+    external: true
+    name: ${DOCKER_SHARED_FILES_NAME}

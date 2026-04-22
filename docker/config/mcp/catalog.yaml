@@ -1,0 +1,5 @@
+registry:
+  mcp-my-service:
+    remote:
+      url: "http://mcp-my-service:8000/mcp"
+      transport_type: http

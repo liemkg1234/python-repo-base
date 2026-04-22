@@ -1,0 +1,12 @@
+{
+  "chat": {
+    "claude-haiku-4.5": {
+      "promptPrice": 0.001,
+      "completionPrice": 0.005
+    },
+    "claude-sonnet-4.5": {
+      "promptPrice": 0.003,
+      "completionPrice": 0.015
+    }
+  }
+}

@@ -1,0 +1,124 @@
+version: "3.11"
+
+services:
+  # === App Database ===
+  app-db:
+    image: postgres:15
+    expose:
+      - 5432
+    environment:
+      POSTGRES_USER: ${APP_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${APP_POSTGRES_DB}
+    volumes:
+      - ./volumes/${ENV}/app-postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${APP_POSTGRES_USER} -d ${APP_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - project-net
+
+  # === App Migrations ===
+  app-alembic:
+    build: ../app/my-app
+    env_file:
+      - ../.env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      app-db:
+        condition: service_healthy
+    restart: no
+    networks:
+      - project-net
+
+  # === API ===
+  my-app:
+    build: ../app/my-app
+    expose:
+      - 8000
+    volumes:
+      # Shared files
+      - shared-files:/app/static/public/files
+      # Log folder
+      - log-folder:/app/logs
+    env_file:
+      - ../.env
+      - ../.env.docker
+    restart: unless-stopped
+    depends_on:
+      app-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - project-net
+
+  # Cronjobs
+  cronjobs:
+    build: ../app/cronjobs
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    networks:
+      - project-net
+
+  # === APP UI ===
+  my-app-ui:
+    build: ../app/my-app-ui
+    expose:
+      - 3000
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    networks:
+      - project-net
+
+  # === Monitoring Agent - Grafana Alloy ===
+  monitor-agent:
+    image: grafana/alloy:latest
+    hostname: monitor-agent
+    command: >
+      run --server.http.listen-addr=0.0.0.0:12345
+      --storage.path=/var/lib/alloy/data
+      /etc/alloy/config.alloy
+    depends_on:
+      - my-app
+    env_file:
+      - ../.env
+    expose:
+      - 12345
+    volumes:
+      - ./config/conf-grafana.alloy:/etc/alloy/config.alloy
+      # Log folder
+      - log-folder:/app/logs
+      # Node Exporter metrics
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+    networks:
+      - project-net
+
+# === Network ===
+networks:
+  project-net:
+    name: ${DOCKER_NETWORK_NAME}
+    driver: bridge
+
+# === Volumes ===
+volumes:
+  shared-files:
+    external: true
+    name: ${DOCKER_SHARED_FILES_NAME}
+
+  log-folder:
+    external: true
+    name: ${DOCKER_LOG_FOLDER_NAME}

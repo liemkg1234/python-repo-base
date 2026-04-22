@@ -1,0 +1,47 @@
+version: "3.11"
+
+services:
+  # === MCP Gateway ===
+  mcp-gateway:
+    image: docker/mcp-gateway:latest
+    use_api_socket: true
+    expose:
+      - 8000
+    volumes:
+      - ./config/mcp:/mcp
+    command:
+      - --port=8000
+      - --catalog=/mcp/catalog.yaml
+      - --servers=mcp-my-service
+      - --transport=streaming
+    depends_on:
+      mcp-my-service:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - project-net
+
+  # === MCP Servers ===
+  mcp-my-service:
+    build: ../app/mcp/my-service
+    expose:
+      - 8000
+    env_file:
+      - ../.env
+    environment:
+      FASTMCP_EXPERIMENTAL_ENABLE_NEW_OPENAPI_PARSER: 'true'
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - project-net
+
+# === Network ===
+networks:
+  project-net:
+    name: ${DOCKER_NETWORK_NAME}
+    driver: bridge

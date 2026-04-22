@@ -1,0 +1,54 @@
+version: "3.11"
+
+services:
+  # === Agent Server ===
+  agent-server:
+    build: ../app/agent-server
+    expose:
+      - 8000
+    environment:
+      - OS_SECURITY_KEY=${AGENT_SERVER_API_KEY}
+    env_file:
+      - ../.env
+    restart: unless-stopped
+    networks:
+      - project-net
+
+  # === Agent Database ===
+  agent-db:
+    image: postgres:15
+    expose:
+      - 5432
+    environment:
+      POSTGRES_USER: ${AGENT_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${AGENT_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${AGENT_POSTGRES_DB}
+    volumes:
+      - ./volumes/${ENV}/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AGENT_POSTGRES_USER} -d ${AGENT_POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - project-net
+
+  # === Database Migrations ===
+  alembic:
+    build: ../app/agent-server
+    env_file:
+      - ../.env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      agent-db:
+        condition: service_healthy
+    restart: no
+    networks:
+      - project-net
+
+# === Network ===
+networks:
+  project-net:
+    name: ${DOCKER_NETWORK_NAME}
+    driver: bridge

@@ -1,0 +1,63 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.uv_cache
+
+# This should be removed when the template is actually being used
+uv.lock
+
+# JetBrain
+.idea
+
+# Project
+.env
+.env.docker
+docker/volumes
+docker_local
+logs
+**.pem**
+**.crt*
+dataset
+test
+temp/*
+bin
+
+# App
+app/ebayjp-chat-ai/static/public/*
+app/ebayjp-chat-ai/api/router_local.py
+
+
+# Claude Code & ClaudeKit
+.env.claude
+.claude/*
+!.claude/agents/
+!.claude/agents/**
+!.claude/commands/
+!.claude/commands/**
+!.claude/skills/
+!.claude/skills/**
+!.claude/hooks/
+!.claude/hooks/**
+
+!.claude/output-styles/
+!.claude/output-styles/**
+!.claude/rules/
+!.claude/rules/**
+!.claude/scripts/
+!.claude/scripts/**
+
+!.claude/settings.json
+!.claude/settings.local.json
+
+!.env.claude.example
+.claude/hooks/.logs/bin/
